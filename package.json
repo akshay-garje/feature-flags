@@ -1,0 +1,34 @@
+{
+  "name": "feature-flags",
+  "version": "0.1.0",
+  "description": "Feature flag service with percentage rollouts, targeting rules and live updates.",
+  "author": "Akshay Garje (https://akshaygarje.dev)",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "workspaces": [
+    "sdk",
+    "api",
+    "web"
+  ],
+  "scripts": {
+    "dev:api": "npm run start:dev -w api",
+    "dev:web": "npm run dev -w web",
+    "build": "npm run build -w web && npm run build -w api",
+    "start": "node api/dist/main.js",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "npm test -w sdk && npm test -w api",
+    "lint": "oxlint --type-aware api/src api/test sdk/src web/src",
+    "format": "prettier --write \"{api,sdk,web}/{src,test}/**/*.{ts,tsx,css}\""
+  },
+  "devDependencies": {
+    "oxlint": "^1.58.0",
+    "oxlint-tsgolint": "^7.0.2001",
+    "prettier": "^3.4.2",
+    "typescript": "^6.0.2",
+    "vitest": "^4.1.2"
+  }
+}
