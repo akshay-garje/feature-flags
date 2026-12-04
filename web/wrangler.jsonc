@@ -1,0 +1,10 @@
+// The demo page on Cloudflare. The API runs on Render, see render.yaml.
+{
+  "name": "feature-flags-demo",
+  "compatibility_date": "2026-11-29",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  },
+  "routes": [{ "pattern": "flags.akshaygarje.dev", "custom_domain": true }]
+}

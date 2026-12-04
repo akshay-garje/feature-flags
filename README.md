@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/akshay-garje/feature-flags/actions/workflows/ci.yml/badge.svg)](https://github.com/akshay-garje/feature-flags/actions/workflows/ci.yml)
 
+**Live demo: [flags.akshaygarje.dev](https://flags.akshaygarje.dev)**. It runs on free hosting, so after a quiet spell the first visit can take up to a minute while the server wakes.
+
 A small feature flag service: turn features on and off, roll them out to a percentage of users, target by user attributes, and have running apps pick up changes within milliseconds. NestJS + PostgreSQL on the back, React on the front, and a tiny SDK in between.
 
 ![Admin panel on the left, sample shop on the right](docs/shop.png)
@@ -97,6 +99,16 @@ Admin routes take `Authorization: Bearer <adminKey>`, SDK routes take the client
 **Keys.** The admin key is stored as a SHA-256 hash and returned once. Plain SHA-256 is fine here because the key is 192 random bits, not a password. The client key is stored as is: it's meant to be embedded in apps.
 
 **The demo sandbox.** Anyone can create a project, so creation is rate limited per IP, flags and open streams are capped per project, and `PROJECT_TTL_DAYS` purges projects nobody has touched. Each visitor only ever sees their own project.
+
+## Deployment
+
+The live demo is three free pieces:
+
+- **Page:** static files on Cloudflare, configured in [web/wrangler.jsonc](web/wrangler.jsonc). `npm run deploy -w web` builds it against the API URL and uploads it.
+- **API:** a Docker web service on Render, defined in [render.yaml](render.yaml).
+- **Database:** Neon Postgres, in the same region as the API.
+
+Two things matter on free tiers. `LISTEN` doesn't work through a connection pooler, so `DATABASE_URL` must be Neon's direct (unpooled) string. And the API only holds its `LISTEN` connection while some browser has a stream open, so the database can scale to zero between visits instead of being kept awake around the clock.
 
 ## Configuration
 
