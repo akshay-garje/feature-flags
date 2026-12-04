@@ -1,5 +1,24 @@
-import type { FlagClient } from '@flags/sdk';
+import { evaluate, type FlagClient, type FlagConfig } from '@flags/sdk';
 import { PERSONAS, type ShopUser } from './users.ts';
+
+const SHOP_FLAGS = [
+  'free-shipping-banner',
+  'pro-discount',
+  'recommendations',
+  'new-checkout',
+];
+
+// A flag that is on but hidden for this customer looks broken unless we say why.
+function whyHidden(flag: FlagConfig, user: ShopUser): string {
+  const rule = flag.rules.find(
+    (r) => !evaluate({ ...flag, rollout: 100, rules: [r] }, user),
+  );
+  if (rule) {
+    const target = `${rule.attribute} ${rule.op === 'in' ? 'is' : 'is not'} ${rule.values.join(' or ')}`;
+    return `it targets ${target}, and ${user.name}'s ${rule.attribute} is ${user[rule.attribute] ?? 'not set'}`;
+  }
+  return `${user.name} is outside the ${flag.rollout}% rollout`;
+}
 
 const PRODUCTS = [
   { name: 'Canvas backpack', price: 64, tone: 'a' },
@@ -26,6 +45,11 @@ export function Shop({ client, user, onUser }: Props) {
   const discount = on('pro-discount');
   const price = (amount: number) =>
     discount ? Math.round(amount * 0.85) : amount;
+  const hidden = client
+    .all()
+    .filter(
+      (flag) => flag.enabled && SHOP_FLAGS.includes(flag.key) && !on(flag.key),
+    );
 
   return (
     <div>
@@ -115,6 +139,17 @@ export function Shop({ client, user, onUser }: Props) {
           )}
         </div>
       </div>
+
+      {hidden.length > 0 && (
+        <ul className="hidden-for">
+          {hidden.map((flag) => (
+            <li key={flag.key}>
+              <code>{flag.key}</code> is on, but not for {user.name}:{' '}
+              {whyHidden(flag, user)}.
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

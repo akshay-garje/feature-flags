@@ -574,6 +574,14 @@ select,
   font-weight: 400;
 }
 
+.hidden-for {
+  display: grid;
+  gap: 4px;
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
 /* audience */
 
 .count {
