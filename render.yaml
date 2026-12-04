@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: feature-flags-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: CORS_ORIGIN
+        value: https://flags.akshaygarje.dev
+      - key: TRUST_PROXY
+        value: "true"
+      - key: PROJECT_TTL_DAYS
+        value: "7"

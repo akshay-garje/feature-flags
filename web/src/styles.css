@@ -196,8 +196,15 @@ button {
 }
 
 .loading {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
   padding: 60px 0;
   text-align: center;
+}
+
+.loading p {
+  max-width: 46ch;
 }
 
 .columns {

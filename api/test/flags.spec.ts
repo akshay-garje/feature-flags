@@ -450,6 +450,46 @@ describe('feature flags API', () => {
       expect((await events.next()).version).toBe(2);
     });
 
+    const listeners = async () => {
+      const { rows } = await db.query(
+        `SELECT count(*)::int AS n FROM pg_stat_activity
+         WHERE query = 'LISTEN flags_changed' AND datname = current_database()`,
+      );
+      return rows[0].n as number;
+    };
+
+    it('holds a LISTEN connection only while streams are open', async () => {
+      const project = await createProject();
+      await vi.waitFor(async () => expect(await listeners()).toBe(0));
+
+      const events = await stream(app, project.clientKey);
+      await events.next();
+      expect(await listeners()).toBe(1);
+
+      events.close();
+      await vi.waitFor(async () => expect(await listeners()).toBe(0));
+    });
+
+    it('recovers when the database drops the LISTEN connection', async () => {
+      const project = await createProject();
+      await createFlag(project, { key: 'beta', name: 'Beta' });
+      const events = await stream(app, project.clientKey);
+      await events.next();
+
+      // what a scale-to-zero database does when it suspends
+      await db.query(
+        `SELECT pg_terminate_backend(pid) FROM pg_stat_activity
+         WHERE query = 'LISTEN flags_changed' AND datname = current_database()`,
+      );
+      // after reconnecting, every stream gets the current state again
+      await events.next();
+
+      await patchFlag(project, 'beta', { version: 1, enabled: true }).expect(
+        200,
+      );
+      expect((await events.next()).flags[0].enabled).toBe(true);
+    });
+
     it('caps the number of open streams per project', async () => {
       app = await boot({ maxStreamsPerProject: 2 });
       const project = await createProject();

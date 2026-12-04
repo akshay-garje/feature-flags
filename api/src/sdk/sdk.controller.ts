@@ -55,6 +55,7 @@ export class SdkController {
       Connection: 'keep-alive',
       'X-Accel-Buffering': 'no',
     });
-    await this.stream.open(projectId, response);
+    // headers are already sent, so all we can do is close; EventSource retries by itself
+    await this.stream.open(projectId, response).catch(() => response.end());
   }
 }

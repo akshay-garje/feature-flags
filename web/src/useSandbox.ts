@@ -19,6 +19,20 @@ function stored(): Sandbox | null {
   }
 }
 
+// A free host can take up to a minute to wake, and its proxy may answer 5xx
+// or drop the connection meanwhile. Retry those; give up at once on a 4xx.
+async function patiently<T>(work: () => Promise<T>): Promise<T> {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await work();
+    } catch (error) {
+      const retryable = !(error instanceof ApiError) || error.status >= 500;
+      if (!retryable || attempt >= 30) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+    }
+  }
+}
+
 // Every visitor gets a project of their own, remembered in localStorage.
 export function useSandbox() {
   const [sandbox, setSandbox] = useState<Sandbox | null>(null);
@@ -41,22 +55,25 @@ export function useSandbox() {
     async (fresh: boolean) => {
       setError(null);
       try {
-        let next = fresh ? null : stored();
-        let list: Flag[] | null = null;
-        if (next) {
-          // the stored project may have been purged
-          list = await api.flags(next.adminKey).catch((cause) => {
-            if (cause instanceof ApiError && cause.status === 401) return null;
-            throw cause;
-          });
-        }
-        if (!next || !list) {
-          next = await api.createSandbox();
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-          list = await api.flags(next.adminKey);
-        }
-        const loaded = list;
-        setFlags(() => loaded);
+        const [next, list] = await patiently(async () => {
+          let next = fresh ? null : stored();
+          let list: Flag[] | null = null;
+          if (next) {
+            // the stored project may have been purged
+            list = await api.flags(next.adminKey).catch((cause) => {
+              if (cause instanceof ApiError && cause.status === 401)
+                return null;
+              throw cause;
+            });
+          }
+          if (!next || !list) {
+            next = await api.createSandbox();
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+            list = await api.flags(next.adminKey);
+          }
+          return [next, list] as const;
+        });
+        setFlags(() => list);
         setSandbox(next);
       } catch (cause) {
         setError((cause as Error).message);

@@ -28,11 +28,13 @@ export class ProjectsService
 
   onApplicationBootstrap(): void {
     if (this.config.projectTtlDays === 0) return;
-    this.purgeTimer = setInterval(() => {
+    const purge = () =>
       this.purgeIdle().catch((error) =>
         this.logger.error('Purging idle projects failed', error),
       );
-    }, HOUR);
+    // also on startup: on a host that sleeps when idle the hourly timer rarely fires
+    void purge();
+    this.purgeTimer = setInterval(purge, HOUR);
     this.purgeTimer.unref();
   }
 

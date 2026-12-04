@@ -12,6 +12,14 @@ export function App() {
   const [selected, setSelected] = useState<string | null>(null);
   const [tab, setTab] = useState<'shop' | 'audience'>('shop');
   const [viewer, setViewer] = useState(PERSONAS[0]);
+  const [slow, setSlow] = useState(false);
+  const loading = !box.sandbox || !box.client;
+
+  useEffect(() => {
+    if (!loading) return;
+    const timer = setTimeout(() => setSlow(true), 4000);
+    return () => clearTimeout(timer);
+  }, [loading]);
 
   useEffect(() => {
     if (!box.error) return;
@@ -51,9 +59,23 @@ export function App() {
       )}
 
       {!box.sandbox || !box.client ? (
-        <p className="muted loading">
-          {box.error ? '' : 'Setting up your sandbox…'}
-        </p>
+        <div className="muted loading">
+          {box.error ? (
+            <button className="button" onClick={box.reset}>
+              Try again
+            </button>
+          ) : (
+            <>
+              <p>Setting up your sandbox…</p>
+              {slow && (
+                <p>
+                  The demo server sleeps when nobody is using it and takes up to
+                  a minute to wake. It stays fast once it is up.
+                </p>
+              )}
+            </>
+          )}
+        </div>
       ) : (
         <main className="columns">
           <FlagPanel
